@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Complaints | MeeraE Owner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-6">
+    <div>
+      <h2 class="font-serif-luxury text-3xl font-bold">Client Complaints &amp; Service Tickets</h2>
+      <p class="text-sm text-[var(--text-secondary)]">Inspect uploaded photographs, update resolution status, and post official responses.</p>
+    </div>
+
+    <div id="complaints-box" class="space-y-5"></div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    async function loadComplaints() {
+      const box = document.getElementById('complaints-box');
+      const items = await MeeraEAPI.get('/api/owner/complaints');
+      if (!items.length) {
+        box.innerHTML = `<div class="luxury-card rounded-2xl p-10 text-center text-[var(--text-muted)]">No client complaints submitted yet.</div>`;
+        return;
+      }
+      box.innerHTML = items.map((c) => `
+        <div class="luxury-card rounded-2xl p-7">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+            <div>
+              <h3 class="font-serif-luxury text-2xl font-bold">${MeeraEAPI.escapeHtml(c.title)}</h3>
+              <p class="text-xs text-[var(--text-muted)]">By <strong>${MeeraEAPI.escapeHtml(c.clientName)}</strong> (${MeeraEAPI.escapeHtml(c.clientEmail)}) &bull; ${MeeraEDashboard.formatDate(c.createdAt)}</p>
+            </div>
+            ${MeeraEDashboard.statusBadge(c.status)}
+          </div>
+          <p class="text-sm text-[var(--text-secondary)] my-4">${MeeraEAPI.escapeHtml(c.description)}</p>
+          ${c.images && c.images.length ? `
+            <div class="flex flex-wrap gap-3 mb-5">
+              ${c.images.map((img) => `
+                <a href="${MeeraEAPI.url('/' + img.imagePath)}" target="_blank">
+                  <img src="${MeeraEAPI.url('/' + img.imagePath)}" class="w-24 h-24 object-cover rounded-lg border border-[var(--border-color)]" />
+                </a>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <form onsubmit="updateComplaint(event, ${c.id})" class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-4 border-t border-[var(--border-color)]">
+            <div class="md:col-span-3">
+              <select name="status" class="luxury-input">
+                ${['Pending', 'In Progress', 'Resolved', 'Rejected'].map((s) => `<option value="${s}" ${c.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div class="md:col-span-7">
+              <input type="text" name="ownerResponse" value="${MeeraEAPI.escapeHtml(c.ownerResponse || '')}" placeholder="Write owner resolution response..." class="luxury-input" />
+            </div>
+            <div class="md:col-span-2">
+              <button type="submit" class="btn-brand w-full h-full py-2.5 rounded-lg text-xs uppercase tracking-wider font-semibold">Update</button>
+            </div>
+          </form>
+        </div>
+      `).join('');
+    }
+
+    async function updateComplaint(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      fd.append('id', id);
+      try {
+        const res = await MeeraEAPI.postForm('/api/owner/complaints/update', fd);
+        MeeraEAPI.toast(res.message);
+        await loadComplaints();
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Manage Complaints'))) return;
+      await loadComplaints();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Dashboard | MeeraE Developer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-8">
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="luxury-card rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Total Clients</span>
+          <p id="kpi-clients" class="font-serif-luxury text-4xl font-bold mt-1">0</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div>
+      </div>
+
+      <div class="luxury-card rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Total Projects</span>
+          <p id="kpi-projects" class="font-serif-luxury text-4xl font-bold mt-1">0</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center text-xl"><i class="fa-solid fa-building"></i></div>
+      </div>
+
+      <div class="luxury-card rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Total Agreements</span>
+          <p id="kpi-agreements" class="font-serif-luxury text-4xl font-bold mt-1">0</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center text-xl"><i class="fa-solid fa-file-signature"></i></div>
+      </div>
+
+      <div class="luxury-card rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Pending Complaints</span>
+          <p id="kpi-pending-cmp" class="font-serif-luxury text-4xl font-bold mt-1 text-amber-600">0</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-xl"><i class="fa-solid fa-clock"></i></div>
+      </div>
+
+      <div class="luxury-card rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Resolved Complaints</span>
+          <p id="kpi-resolved-cmp" class="font-serif-luxury text-4xl font-bold mt-1 text-emerald-600">0</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-circle-check"></i></div>
+      </div>
+
+      <div class="luxury-card rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">New Enquiries</span>
+          <p id="kpi-enquiries" class="font-serif-luxury text-4xl font-bold mt-1 text-[#AB2222]">0</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center text-xl"><i class="fa-solid fa-envelope-open-text"></i></div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div class="luxury-card rounded-2xl p-7">
+        <h3 class="font-serif-luxury text-2xl font-bold mb-4">Complaint Resolution Overview</h3>
+        <div class="h-64"><canvas id="complaintsChart"></canvas></div>
+      </div>
+      <div class="luxury-card rounded-2xl p-7">
+        <h3 class="font-serif-luxury text-2xl font-bold mb-4">Enquiry Pipeline</h3>
+        <div class="h-64"><canvas id="enquiriesChart"></canvas></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Dashboard Overview'))) return;
+      try {
+        const d = await MeeraEAPI.get('/api/owner/overview');
+        document.getElementById('kpi-clients').textContent = d.totalClients || 0;
+        document.getElementById('kpi-projects').textContent = d.totalProjects || 0;
+        document.getElementById('kpi-agreements').textContent = d.totalAgreements || 0;
+        document.getElementById('kpi-pending-cmp').textContent = d.pendingComplaints || 0;
+        document.getElementById('kpi-resolved-cmp').textContent = d.resolvedComplaints || 0;
+        document.getElementById('kpi-enquiries').textContent = d.newEnquiries || 0;
+
+        new Chart(document.getElementById('complaintsChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Pending', 'In Progress', 'Resolved', 'Rejected'],
+            datasets: [{
+              data: [d.pendingComplaints || 0, d.inProgressComplaints || 0, d.resolvedComplaints || 0, d.rejectedComplaints || 0],
+              backgroundColor: ['#f59e0b', '#3b82f6', '#10b981', '#AB2222'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        new Chart(document.getElementById('enquiriesChart'), {
+          type: 'bar',
+          data: {
+            labels: ['New', 'Contacted', 'Site Visit', 'Closed'],
+            datasets: [{
+              label: 'Enquiries',
+              data: [d.newEnquiries || 0, d.contactedEnquiries || 0, d.visitEnquiries || 0, d.closedEnquiries || 0],
+              backgroundColor: '#AB2222',
+              borderRadius: 8
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

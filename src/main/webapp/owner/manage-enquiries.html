@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Enquiries | MeeraE Owner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-serif-luxury text-3xl font-bold">Customer Enquiries</h2>
+        <p class="text-sm text-[var(--text-secondary)]">Search, filter, and track property leads from the public website.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input type="text" id="enq-search" placeholder="Search name, email, project..." class="luxury-input max-w-xs" />
+        <select id="enq-status" class="luxury-input w-44">
+          <option value="ALL">All Statuses</option>
+          <option value="New">New</option>
+          <option value="Contacted">Contacted</option>
+          <option value="Site Visit Scheduled">Site Visit Scheduled</option>
+          <option value="Closed">Closed</option>
+        </select>
+        <button id="enq-filter-btn" class="btn-brand px-5 rounded-xl text-xs uppercase font-semibold">Filter</button>
+      </div>
+    </div>
+
+    <div class="luxury-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[var(--bg-muted)] text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            <tr>
+              <th class="px-6 py-4">Prospect</th>
+              <th class="px-6 py-4">Project &amp; Type</th>
+              <th class="px-6 py-4">Budget</th>
+              <th class="px-6 py-4">Message</th>
+              <th class="px-6 py-4">Status</th>
+            </tr>
+          </thead>
+          <tbody id="enq-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    async function loadEnquiries() {
+      const q = document.getElementById('enq-search').value;
+      const st = document.getElementById('enq-status').value;
+      const tbody = document.getElementById('enq-tbody');
+      const items = await MeeraEAPI.get(`/api/owner/enquiries?search=${encodeURIComponent(q)}&status=${encodeURIComponent(st)}`);
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-[var(--text-muted)]">No enquiries matching criteria.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items.map((e) => `
+        <tr class="hover:bg-[var(--bg-muted)]/40">
+          <td class="px-6 py-4">
+            <p class="font-semibold">${MeeraEAPI.escapeHtml(e.fullName)}</p>
+            <p class="text-xs text-[var(--text-muted)]">${MeeraEAPI.escapeHtml(e.email)} &bull; ${MeeraEAPI.escapeHtml(e.mobile)}</p>
+          </td>
+          <td class="px-6 py-4">
+            <p class="font-medium">${MeeraEAPI.escapeHtml(e.interestedProject)}</p>
+            <p class="text-xs text-[var(--text-muted)]">${MeeraEAPI.escapeHtml(e.propertyType)}</p>
+          </td>
+          <td class="px-6 py-4 font-semibold text-[#AB2222]">${MeeraEAPI.escapeHtml(e.budgetRange)}</td>
+          <td class="px-6 py-4 max-w-xs text-xs text-[var(--text-secondary)]">${MeeraEAPI.escapeHtml(e.message || '—')}</td>
+          <td class="px-6 py-4">
+            <select onchange="updateEnqStatus(${e.id}, this.value)" class="luxury-input py-1.5 text-xs">
+              ${['New', 'Contacted', 'Site Visit Scheduled', 'Closed'].map((s) => `<option value="${s}" ${e.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateEnqStatus(id, status) {
+      try {
+        const res = await MeeraEAPI.postForm('/api/owner/enquiries/update', { id, status });
+        MeeraEAPI.toast(res.message);
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Manage Enquiries'))) return;
+      await loadEnquiries();
+      document.getElementById('enq-filter-btn').addEventListener('click', loadEnquiries);
+    });
+  </script>
+</body>
+</html>

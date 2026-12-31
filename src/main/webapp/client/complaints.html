@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complaints | MeeraE Client Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-6xl space-y-8">
+    <!-- Submit New Complaint -->
+    <div class="luxury-card rounded-2xl p-8">
+      <h2 class="font-serif-luxury text-3xl font-bold mb-2">Submit a Complaint or Service Request</h2>
+      <p class="text-sm text-[var(--text-secondary)] mb-6">Attach photographs and describe the issue. Our concierge &amp; engineering team responds promptly.</p>
+
+      <form id="complaint-form" class="space-y-5" enctype="multipart/form-data">
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Complaint Title *</label>
+          <input type="text" name="title" required placeholder="e.g. Balcony glass railing alignment" class="luxury-input" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Complaint Description *</label>
+          <textarea name="description" rows="4" required placeholder="Describe the location, room, and issue details..." class="luxury-input"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Upload Photographs (JPG, PNG, WEBP — Max 5MB each)</label>
+          <input type="file" name="images" multiple accept="image/jpeg,image/png,image/webp" class="luxury-input" />
+        </div>
+        <button type="submit" id="cmp-btn" class="btn-brand px-8 py-3.5 rounded-full text-xs uppercase tracking-widest font-semibold">
+          Submit Complaint
+        </button>
+      </form>
+    </div>
+
+    <!-- Complaint History -->
+    <div class="luxury-card rounded-2xl p-8">
+      <h3 class="font-serif-luxury text-2xl font-bold mb-5">Complaint History</h3>
+      <div id="complaints-list" class="space-y-5"></div>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    async function loadComplaints() {
+      const box = document.getElementById('complaints-list');
+      try {
+        const items = await MeeraEAPI.get('/api/client/complaints');
+        if (!items.length) {
+          box.innerHTML = `<p class="text-sm text-[var(--text-muted)]">You have not submitted any complaints.</p>`;
+          return;
+        }
+        box.innerHTML = items.map((c) => `
+          <div class="p-6 rounded-xl bg-[var(--bg-muted)] border border-[var(--border-color)]">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+              <h4 class="font-serif-luxury text-xl font-bold">${MeeraEAPI.escapeHtml(c.title)}</h4>
+              ${MeeraEDashboard.statusBadge(c.status)}
+            </div>
+            <p class="text-xs text-[var(--text-muted)] mb-3">Submitted on ${MeeraEDashboard.formatDate(c.createdAt)}</p>
+            <p class="text-sm text-[var(--text-secondary)] mb-4">${MeeraEAPI.escapeHtml(c.description)}</p>
+            ${c.images && c.images.length ? `
+              <div class="flex flex-wrap gap-3 mb-4">
+                ${c.images.map((img) => `
+                  <a href="${MeeraEAPI.url('/' + img.imagePath)}" target="_blank">
+                    <img src="${MeeraEAPI.url('/' + img.imagePath)}" alt="Complaint photo" class="w-24 h-24 object-cover rounded-lg border border-[var(--border-color)]" />
+                  </a>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${c.ownerResponse ? `
+              <div class="p-4 rounded-lg bg-[var(--bg-secondary)] border-l-4 border-[#AB2222] text-sm">
+                <span class="text-xs uppercase tracking-wider font-bold text-[#AB2222] block mb-1">Owner / Support Response</span>
+                ${MeeraEAPI.escapeHtml(c.ownerResponse)}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('CLIENT', 'Complaints'))) return;
+      await loadComplaints();
+
+      const form = document.getElementById('complaint-form');
+      const btn = document.getElementById('cmp-btn');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        try {
+          const res = await MeeraEAPI.postForm('/api/client/complaints', new FormData(form));
+          MeeraEAPI.toast(res.message);
+          form.reset();
+          await loadComplaints();
+        } catch (err) {
+          MeeraEAPI.toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Complaint';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

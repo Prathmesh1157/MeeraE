@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Clients | MeeraE Owner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-serif-luxury text-3xl font-bold">Registered Clients</h2>
+        <p class="text-sm text-[var(--text-secondary)]">Search homeowners, assign projects/units, and manage account access.</p>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="client-search" placeholder="Search name, email, phone..." class="luxury-input max-w-xs" />
+        <button id="search-btn" class="btn-brand px-5 rounded-xl text-xs uppercase tracking-wider font-semibold">Search</button>
+      </div>
+    </div>
+
+    <div class="luxury-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[var(--bg-muted)] text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            <tr>
+              <th class="px-6 py-4">Client</th>
+              <th class="px-6 py-4">Contact</th>
+              <th class="px-6 py-4">Project &amp; Unit</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clients-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Assign Project Modal -->
+  <div id="assign-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl max-w-md w-full p-7">
+      <h3 class="font-serif-luxury text-2xl font-bold mb-4">Assign Residence</h3>
+      <form id="assign-form" class="space-y-4">
+        <input type="hidden" name="clientId" id="as-client-id" />
+        <div>
+          <label class="block text-xs uppercase font-semibold mb-1.5">Project</label>
+          <select name="projectId" id="as-project-id" class="luxury-input"></select>
+        </div>
+        <div>
+          <label class="block text-xs uppercase font-semibold mb-1.5">Unit / Residence Number</label>
+          <input type="text" name="unitNumber" id="as-unit" placeholder="e.g. Tower A - 4201" class="luxury-input" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeAssignModal()" class="btn-outline-brand px-5 py-2.5 rounded-full text-xs font-semibold">Cancel</button>
+          <button type="submit" class="btn-brand px-6 py-2.5 rounded-full text-xs font-semibold">Save Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    let projectsList = [];
+    let clientsList = [];
+
+    async function loadClients(q = '') {
+      const tbody = document.getElementById('clients-tbody');
+      try {
+        clientsList = await MeeraEAPI.get('/api/owner/clients' + (q ? '?search=' + encodeURIComponent(q) : ''));
+        if (!clientsList.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-[var(--text-muted)]">No clients found.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = clientsList.map((c) => `
+          <tr class="hover:bg-[var(--bg-muted)]/40">
+            <td class="px-6 py-4">
+              <p class="font-semibold">${MeeraEAPI.escapeHtml(c.fullName)}</p>
+              <p class="text-xs text-[var(--text-muted)]">@${MeeraEAPI.escapeHtml(c.username)}</p>
+            </td>
+            <td class="px-6 py-4">
+              <p>${MeeraEAPI.escapeHtml(c.email)}</p>
+              <p class="text-xs text-[var(--text-muted)]">${MeeraEAPI.escapeHtml(c.phone)}</p>
+            </td>
+            <td class="px-6 py-4">
+              <p class="font-medium">${MeeraEAPI.escapeHtml(c.projectName || 'Unassigned')}</p>
+              <p class="text-xs text-[var(--text-muted)]">Unit: ${MeeraEAPI.escapeHtml(c.unitNumber || 'TBD')}</p>
+            </td>
+            <td class="px-6 py-4">
+              ${c.blocked ? MeeraEDashboard.statusBadge('Blocked') : MeeraEDashboard.statusBadge('Active')}
+            </td>
+            <td class="px-6 py-4 text-right space-x-2">
+              <button onclick="openAssignModal(${c.id})" class="btn-outline-brand px-3.5 py-1.5 rounded-full text-xs font-semibold">Assign Unit</button>
+              <button onclick="toggleBlock(${c.id}, ${!c.blocked})"
+                class="px-3.5 py-1.5 rounded-full text-xs font-semibold ${c.blocked ? 'bg-emerald-600 text-white' : 'bg-[#AB2222] text-white'}">
+                ${c.blocked ? 'Unblock' : 'Block'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    async function toggleBlock(clientId, blocked) {
+      try {
+        const res = await MeeraEAPI.postForm('/api/owner/clients/toggle-block', { clientId, blocked });
+        MeeraEAPI.toast(res.message);
+        await loadClients(document.getElementById('client-search').value);
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    function openAssignModal(clientId) {
+      const c = clientsList.find((x) => x.id === clientId);
+      if (!c) return;
+      document.getElementById('as-client-id').value = c.id;
+      document.getElementById('as-project-id').value = c.projectId || '';
+      document.getElementById('as-unit').value = c.unitNumber || '';
+      const m = document.getElementById('assign-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAssignModal() {
+      const m = document.getElementById('assign-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Manage Clients'))) return;
+      try {
+        projectsList = await MeeraEAPI.get('/api/owner/projects');
+        const sel = document.getElementById('as-project-id');
+        sel.innerHTML = '<option value="">Unassigned</option>' +
+          projectsList.map((p) => `<option value="${p.id}">${MeeraEAPI.escapeHtml(p.name)}</option>`).join('');
+      } catch (_) {}
+
+      await loadClients();
+      document.getElementById('search-btn').addEventListener('click', () => loadClients(document.getElementById('client-search').value));
+      document.getElementById('assign-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await MeeraEAPI.postForm('/api/owner/clients/assign-project', new FormData(e.target));
+          MeeraEAPI.toast(res.message);
+          closeAssignModal();
+          await loadClients(document.getElementById('client-search').value);
+        } catch (err) {
+          MeeraEAPI.toast(err.message, 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

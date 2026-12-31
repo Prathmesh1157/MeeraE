@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         version="6.0" xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd">
+
+    <display-name>MeeraE Developer</display-name>
+
+    <welcome-file-list>
+        <welcome-file>index.html</welcome-file>
+    </welcome-file-list>
+
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+    </session-config>
+
+    <listener>
+        <listener-class>com.meerae.filter.AppStartupListener</listener-class>
+    </listener>
+
+    <filter>
+        <filter-name>com.meerae.filter.AuthFilter</filter-name>
+        <filter-class>com.meerae.filter.AuthFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>com.meerae.filter.AuthFilter</filter-name>
+        <url-pattern>/client/*</url-pattern>
+        <url-pattern>/owner/*</url-pattern>
+        <url-pattern>/api/client/*</url-pattern>
+        <url-pattern>/api/owner/*</url-pattern>
+    </filter-mapping>
+
+    <servlet>
+        <servlet-name>com.meerae.controller.AuthServlet</servlet-name>
+        <servlet-class>com.meerae.controller.AuthServlet</servlet-class>
+        <multipart-config />
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.meerae.controller.AuthServlet</servlet-name>
+        <url-pattern>/api/auth/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.meerae.controller.ClientServlet</servlet-name>
+        <servlet-class>com.meerae.controller.ClientServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>5242880</max-file-size>
+            <max-request-size>20971520</max-request-size>
+            <file-size-threshold>1048576</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.meerae.controller.ClientServlet</servlet-name>
+        <url-pattern>/api/client/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.meerae.controller.OwnerServlet</servlet-name>
+        <servlet-class>com.meerae.controller.OwnerServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>15728640</max-file-size>
+            <max-request-size>31457280</max-request-size>
+            <file-size-threshold>1048576</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.meerae.controller.OwnerServlet</servlet-name>
+        <url-pattern>/api/owner/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.meerae.controller.PublicDataServlet</servlet-name>
+        <servlet-class>com.meerae.controller.PublicDataServlet</servlet-class>
+        <multipart-config />
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.meerae.controller.PublicDataServlet</servlet-name>
+        <url-pattern>/api/public/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.meerae.controller.DownloadServlet</servlet-name>
+        <servlet-class>com.meerae.controller.DownloadServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.meerae.controller.DownloadServlet</servlet-name>
+        <url-pattern>/api/download</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.meerae.controller.UploadServeServlet</servlet-name>
+        <servlet-class>com.meerae.controller.UploadServeServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.meerae.controller.UploadServeServlet</servlet-name>
+        <url-pattern>/uploads/*</url-pattern>
+    </servlet-mapping>
+</web-app>

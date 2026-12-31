@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile | MeeraE Client Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-4xl">
+    <div class="luxury-card rounded-2xl p-8">
+      <h2 class="font-serif-luxury text-3xl font-bold mb-6">My Profile</h2>
+      <form id="profile-form" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Full Name</label>
+            <input type="text" name="fullName" id="pf-name" required class="luxury-input" />
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Email Address</label>
+            <input type="email" id="pf-email" disabled class="luxury-input opacity-70 cursor-not-allowed" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Mobile Number</label>
+            <input type="tel" name="phone" id="pf-phone" required class="luxury-input" />
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Assigned Residence</label>
+            <input type="text" id="pf-project" disabled class="luxury-input opacity-70 cursor-not-allowed" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Communication Address</label>
+          <input type="text" name="address" id="pf-address" class="luxury-input" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">New Password (Optional)</label>
+          <div class="relative">
+            <input type="password" id="pf-new-password" name="newPassword" minlength="6" placeholder="Leave blank to keep current password" class="luxury-input pr-11" />
+            <button type="button" id="toggle-pf-password" aria-label="Show password" class="absolute inset-y-0 right-0 px-3.5 flex items-center text-[var(--text-secondary)] hover:text-[#AB2222] transition-colors">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn-brand px-8 py-3.5 rounded-full text-xs uppercase tracking-widest font-semibold">
+          Save Profile Changes
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const pfPwd = document.getElementById('pf-new-password');
+      const togglePfPwd = document.getElementById('toggle-pf-password');
+      togglePfPwd.addEventListener('click', () => {
+        const show = pfPwd.type === 'password';
+        pfPwd.type = show ? 'text' : 'password';
+        togglePfPwd.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        togglePfPwd.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+      });
+
+      if (!(await MeeraEDashboard.init('CLIENT', 'My Profile'))) return;
+      try {
+        const c = await MeeraEAPI.get('/api/client/profile');
+        document.getElementById('pf-name').value = c.fullName || '';
+        document.getElementById('pf-email').value = c.email || '';
+        document.getElementById('pf-phone').value = c.phone || '';
+        document.getElementById('pf-address').value = c.address || '';
+        document.getElementById('pf-project').value = (c.projectName || 'Pending') + ' (' + (c.unitNumber || 'TBD') + ')';
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+
+      document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await MeeraEAPI.postForm('/api/client/profile', new FormData(e.target));
+          MeeraEAPI.toast(res.message);
+        } catch (err) {
+          MeeraEAPI.toast(err.message, 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

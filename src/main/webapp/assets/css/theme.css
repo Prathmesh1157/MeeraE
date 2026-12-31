@@ -1,0 +1,180 @@
+/* ============================================================
+   MeeraE Developer — Luxury Editorial Theme & Design Tokens
+   Primary Brand Color: #AB2222 / rgb(171, 34, 34)
+   ============================================================ */
+
+:root {
+  --brand: #AB2222;
+  --brand-rgb: 171, 34, 34;
+  --brand-dark: #871818;
+  --brand-light: #D13B3B;
+
+  --bg-primary: #FAF8F5;
+  --bg-secondary: #FFFFFF;
+  --bg-muted: #F1EDE7;
+  --text-primary: #161618;
+  --text-secondary: #54545C;
+  --text-muted: #7C7C85;
+  --border-color: #E4DFD7;
+  --card-shadow: 0 18px 45px rgba(20, 20, 24, 0.06);
+  --card-hover-shadow: 0 24px 60px rgba(171, 34, 34, 0.12);
+}
+
+html.dark {
+  --bg-primary: #0F0F12;
+  --bg-secondary: #17171B;
+  --bg-muted: #202026;
+  --text-primary: #F5F3EF;
+  --text-secondary: #B8B5B0;
+  --text-muted: #86848A;
+  --border-color: #2A2A32;
+  --card-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+  --card-hover-shadow: 0 24px 60px rgba(171, 34, 34, 0.22);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.35s ease, color 0.35s ease;
+  overflow-x: hidden;
+}
+
+.font-serif-luxury {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Luxury Buttons */
+.btn-brand {
+  background-color: var(--brand);
+  color: #FFFFFF;
+  border: 1px solid var(--brand);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-brand:hover {
+  background-color: var(--brand-dark);
+  border-color: var(--brand-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(171, 34, 34, 0.32);
+}
+
+.btn-outline-brand {
+  background-color: transparent;
+  color: var(--brand);
+  border: 1.5px solid var(--brand);
+  transition: all 0.3s ease;
+}
+
+.btn-outline-brand:hover {
+  background-color: var(--brand);
+  color: #FFFFFF;
+  transform: translateY(-2px);
+}
+
+/* Luxury Card & Image Zoom */
+.luxury-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
+  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease, background-color 0.35s ease;
+}
+
+.luxury-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--card-hover-shadow);
+  border-color: rgba(var(--brand-rgb), 0.35);
+}
+
+.img-zoom-wrap {
+  overflow: hidden;
+}
+
+.img-zoom-wrap img {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.luxury-card:hover .img-zoom-wrap img,
+.img-zoom-wrap:hover img {
+  transform: scale(1.07);
+}
+
+/* Form Inputs */
+.luxury-input {
+  width: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.35s ease;
+}
+
+.luxury-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.16);
+}
+
+/* Status Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.badge-pending { background: rgba(234, 179, 8, 0.16); color: #b45309; }
+html.dark .badge-pending { color: #facc15; }
+
+.badge-progress { background: rgba(59, 130, 246, 0.16); color: #1d4ed8; }
+html.dark .badge-progress { color: #60a5fa; }
+
+.badge-resolved { background: rgba(16, 185, 129, 0.16); color: #047857; }
+html.dark .badge-resolved { color: #34d399; }
+
+.badge-rejected { background: rgba(171, 34, 34, 0.16); color: #AB2222; }
+html.dark .badge-rejected { color: #f87171; }
+
+/* Page Preloader */
+#page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: #0F0F12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#page-loader.hidden-loader {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: rgba(var(--brand-rgb), 0.45); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--brand); }
+
+
+
+
+
+
+

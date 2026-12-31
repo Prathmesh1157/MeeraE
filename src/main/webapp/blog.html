@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Journal &amp; Blogs | MeeraE Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/navbar.css" />
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="site-navbar"></div>
+
+  <section class="pt-36 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div data-aos="fade-up">
+      <span class="text-xs uppercase tracking-[0.35em] text-[#AB2222] font-bold">The MeeraE Journal</span>
+      <h1 class="font-serif-luxury text-4xl sm:text-6xl font-bold mt-2 mb-4">Insights, Architecture &amp; News</h1>
+      <p class="text-[var(--text-secondary)] max-w-2xl">Construction milestones, interior design perspectives, property buying guides, and company announcements.</p>
+    </div>
+  </section>
+
+  <section class="pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div id="blogs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+  </section>
+
+  <!-- Blog Reader Modal -->
+  <div id="blog-modal" class="fixed inset-0 z-[1500] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="relative">
+        <img id="bm-img" src="" alt="Blog" class="w-full h-72 object-cover" />
+        <button id="bm-close" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-[#AB2222]">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-8">
+        <div class="flex items-center gap-3 text-xs text-[var(--text-muted)] mb-3">
+          <span id="bm-cat" class="badge bg-[#AB2222]/10 text-[#AB2222]"></span>
+          <span id="bm-date"></span>
+          <span id="bm-author"></span>
+        </div>
+        <h2 id="bm-title" class="font-serif-luxury text-3xl sm:text-4xl font-bold mb-5"></h2>
+        <div id="bm-content" class="text-[var(--text-secondary)] leading-relaxed space-y-4 whitespace-pre-line"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/navbar.js"></script>
+  <script>
+    let allBlogs = [];
+    document.addEventListener('DOMContentLoaded', async () => {
+      const grid = document.getElementById('blogs-grid');
+      try {
+        allBlogs = await MeeraEAPI.get('/api/public/blogs');
+      } catch (_) {
+        allBlogs = [];
+      }
+      if (!allBlogs.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-[var(--text-muted)]">No blog articles published yet.</div>`;
+        return;
+      }
+      grid.innerHTML = allBlogs.map((b) => `
+        <article class="luxury-card rounded-2xl overflow-hidden flex flex-col">
+          <div class="img-zoom-wrap h-56 relative">
+            <img src="${MeeraEAPI.escapeHtml(b.imagePath)}" alt="${MeeraEAPI.escapeHtml(b.title)}" class="w-full h-full object-cover" />
+            <span class="absolute top-4 left-4 bg-[#AB2222] text-white text-[11px] uppercase tracking-wider px-3 py-1 rounded-full font-semibold">${MeeraEAPI.escapeHtml(b.category)}</span>
+          </div>
+          <div class="p-7 flex flex-col flex-1">
+            <p class="text-xs text-[var(--text-muted)] mb-2">${MeeraEAPI.escapeHtml(b.publishedDate || '')} &bull; ${MeeraEAPI.escapeHtml(b.authorName || 'MeeraE Editorial')}</p>
+            <h3 class="font-serif-luxury text-2xl font-bold mb-3">${MeeraEAPI.escapeHtml(b.title)}</h3>
+            <p class="text-sm text-[var(--text-secondary)] leading-relaxed mb-6 flex-1">${MeeraEAPI.escapeHtml(b.shortDescription)}</p>
+            <button type="button" onclick="openBlog(${b.id})" class="text-left text-xs uppercase tracking-widest font-bold text-[#AB2222] hover:underline">
+              Read More <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </article>
+      `).join('');
+
+      document.getElementById('bm-close').addEventListener('click', () => {
+        document.getElementById('blog-modal').classList.add('hidden');
+        document.getElementById('blog-modal').classList.remove('flex');
+      });
+    });
+
+    function openBlog(id) {
+      const b = allBlogs.find((x) => x.id === id);
+      if (!b) return;
+      document.getElementById('bm-img').src = b.imagePath;
+      document.getElementById('bm-cat').textContent = b.category;
+      document.getElementById('bm-date').textContent = b.publishedDate || '';
+      document.getElementById('bm-author').textContent = 'By ' + (b.authorName || 'MeeraE Editorial');
+      document.getElementById('bm-title').textContent = b.title;
+      document.getElementById('bm-content').textContent = b.content;
+      const m = document.getElementById('blog-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+  </script>
+</body>
+</html>
