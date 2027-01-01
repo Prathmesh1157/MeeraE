@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Dashboard | MeeraE Developer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl">
+    <!-- Welcome Banner -->
+    <div class="luxury-card rounded-2xl p-8 mb-8 bg-gradient-to-r from-[#AB2222] to-[#741414] text-white border-none">
+      <p class="text-xs uppercase tracking-[0.28em] text-white/80 font-semibold mb-2">MeeraE Homeowner Portal</p>
+      <h2 class="font-serif-luxury text-3xl sm:text-4xl font-bold mb-2">Welcome back, <span id="ov-name">Client</span></h2>
+      <p class="text-sm text-white/85">View your residence details, download verified agreements, and track concierge requests.</p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div class="luxury-card rounded-2xl p-6">
+        <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Assigned Project</span>
+        <p id="ov-project" class="font-serif-luxury text-2xl font-bold mt-2">—</p>
+        <p id="ov-unit" class="text-xs text-[#AB2222] font-semibold mt-1">Unit: TBD</p>
+      </div>
+      <div class="luxury-card rounded-2xl p-6">
+        <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Agreement Status</span>
+        <p id="ov-ag-status" class="font-serif-luxury text-2xl font-bold mt-2">—</p>
+        <p id="ov-ag-count" class="text-xs text-[var(--text-muted)] mt-1">0 Agreements</p>
+      </div>
+      <div class="luxury-card rounded-2xl p-6">
+        <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Property Documents</span>
+        <p id="ov-doc-count" class="font-serif-luxury text-3xl font-bold mt-2 text-[#AB2222]">0</p>
+        <a href="documents.html" class="text-xs font-semibold hover:underline mt-1 inline-block">Download Center &rarr;</a>
+      </div>
+      <div class="luxury-card rounded-2xl p-6">
+        <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Open Complaints</span>
+        <p id="ov-cmp-open" class="font-serif-luxury text-3xl font-bold mt-2 text-[#AB2222]">0</p>
+        <a href="complaints.html" class="text-xs font-semibold hover:underline mt-1 inline-block">Manage Tickets &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Recent Updates -->
+    <div class="luxury-card rounded-2xl p-7">
+      <h3 class="font-serif-luxury text-2xl font-bold mb-5">Recent Updates</h3>
+      <div id="ov-updates" class="space-y-4 text-sm">
+        <p class="text-[var(--text-muted)]">Loading recent activity...</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const me = await MeeraEDashboard.init('CLIENT', 'Dashboard Overview');
+      if (!me) return;
+      try {
+        const data = await MeeraEAPI.get('/api/client/overview');
+        const c = data.client || {};
+        document.getElementById('ov-name').textContent = c.fullName || me.fullName;
+        document.getElementById('ov-project').textContent = c.projectName || 'Allocation Pending';
+        document.getElementById('ov-unit').textContent = 'Residence: ' + (c.unitNumber || 'TBD');
+        document.getElementById('ov-ag-status').textContent = data.agreementStatus || 'Pending';
+        document.getElementById('ov-ag-count').textContent = `${data.agreementsCount || 0} Agreement(s) Available`;
+        document.getElementById('ov-doc-count').textContent = data.documentsCount || 0;
+        document.getElementById('ov-cmp-open').textContent = data.openComplaintsCount || 0;
+
+        const updates = data.recentUpdates || [];
+        const box = document.getElementById('ov-updates');
+        if (!updates.length) {
+          box.innerHTML = `<p class="text-[var(--text-muted)]">No recent updates yet. Your agreements and updates will appear here.</p>`;
+        } else {
+          box.innerHTML = updates.map((u) => `
+            <div class="flex items-center justify-between p-4 rounded-xl bg-[var(--bg-muted)]">
+              <div class="flex items-center gap-3">
+                <span class="badge bg-[#AB2222]/15 text-[#AB2222]">${MeeraEAPI.escapeHtml(u.type)}</span>
+                <span class="font-medium">${MeeraEAPI.escapeHtml(u.title)}</span>
+              </div>
+              <span class="text-xs text-[var(--text-muted)]">${MeeraEDashboard.formatDate(u.date)}</span>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Agreements | MeeraE Owner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-8">
+    <!-- Upload PDF Agreement -->
+    <div class="luxury-card rounded-2xl p-8">
+      <h2 class="font-serif-luxury text-3xl font-bold mb-2">Upload Client Agreement (PDF)</h2>
+      <p class="text-sm text-[var(--text-secondary)] mb-6">Once uploaded, the agreement is immediately available for download in the selected client's portal.</p>
+
+      <form id="agreement-form" class="space-y-4" enctype="multipart/form-data">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">Select Client *</label>
+            <select name="clientId" id="ag-client" required class="luxury-input"></select>
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">Project (Optional)</label>
+            <select name="projectId" id="ag-project" class="luxury-input"></select>
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">Agreement Status</label>
+            <select name="status" class="luxury-input">
+              <option value="Active">Active</option>
+              <option value="Pending">Pending</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">Agreement Title *</label>
+            <input type="text" name="title" required placeholder="e.g. Agreement for Sale - Tower A 4201" class="luxury-input" />
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">PDF File (Max 15MB) *</label>
+            <input type="file" name="pdfFile" accept="application/pdf,.pdf" required class="luxury-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase font-semibold mb-1.5">Description</label>
+          <textarea name="description" rows="2" placeholder="Milestone or legal summary..." class="luxury-input"></textarea>
+        </div>
+
+        <button type="submit" class="btn-brand px-8 py-3 rounded-full text-xs uppercase tracking-widest font-semibold">
+          Upload &amp; Publish Agreement
+        </button>
+      </form>
+    </div>
+
+    <!-- Agreements Table -->
+    <div class="luxury-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[var(--bg-muted)] text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            <tr>
+              <th class="px-6 py-4">Agreement</th>
+              <th class="px-6 py-4">Client</th>
+              <th class="px-6 py-4">Upload Date</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="agreements-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    async function loadAgreements() {
+      const tbody = document.getElementById('agreements-tbody');
+      const items = await MeeraEAPI.get('/api/owner/agreements');
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-[var(--text-muted)]">No agreements uploaded yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items.map((a) => `
+        <tr class="hover:bg-[var(--bg-muted)]/40">
+          <td class="px-6 py-4">
+            <p class="font-semibold">${MeeraEAPI.escapeHtml(a.title)}</p>
+            <p class="text-xs text-[var(--text-muted)]">${MeeraEAPI.escapeHtml(a.fileName)} (${MeeraEDashboard.formatBytes(a.fileSize)})</p>
+          </td>
+          <td class="px-6 py-4">${MeeraEAPI.escapeHtml(a.clientName)}</td>
+          <td class="px-6 py-4 text-[var(--text-muted)]">${MeeraEDashboard.formatDate(a.uploadDate)}</td>
+          <td class="px-6 py-4">${MeeraEDashboard.statusBadge(a.status)}</td>
+          <td class="px-6 py-4 text-right space-x-2">
+            <a href="${MeeraEAPI.url('/api/download?type=agreement&id=' + a.id)}" class="btn-outline-brand px-3.5 py-1.5 rounded-full text-xs font-semibold">Download</a>
+            <button onclick="deleteAgreement(${a.id})" class="bg-[#AB2222] text-white px-3.5 py-1.5 rounded-full text-xs font-semibold">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function deleteAgreement(id) {
+      if (!confirm('Delete this agreement?')) return;
+      try {
+        const res = await MeeraEAPI.postForm('/api/owner/agreements/delete', { id });
+        MeeraEAPI.toast(res.message);
+        await loadAgreements();
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Manage Agreements'))) return;
+      const [clients, projects] = await Promise.all([
+        MeeraEAPI.get('/api/owner/clients'),
+        MeeraEAPI.get('/api/owner/projects')
+      ]);
+      document.getElementById('ag-client').innerHTML = '<option value="">Choose Client...</option>' +
+        clients.map((c) => `<option value="${c.id}">${MeeraEAPI.escapeHtml(c.fullName)} (${MeeraEAPI.escapeHtml(c.email)})</option>`).join('');
+      document.getElementById('ag-project').innerHTML = '<option value="">None</option>' +
+        projects.map((p) => `<option value="${p.id}">${MeeraEAPI.escapeHtml(p.name)}</option>`).join('');
+
+      await loadAgreements();
+      document.getElementById('agreement-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await MeeraEAPI.postForm('/api/owner/agreements/upload', new FormData(e.target));
+          MeeraEAPI.toast(res.message);
+          e.target.reset();
+          await loadAgreements();
+        } catch (err) {
+          MeeraEAPI.toast(err.message, 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

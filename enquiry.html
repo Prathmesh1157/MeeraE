@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enquire Now | MeeraE Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/navbar.css" />
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="site-navbar"></div>
+
+  <section class="pt-36 pb-24 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div class="lg:col-span-5" data-aos="fade-right">
+        <span class="text-xs uppercase tracking-[0.35em] text-[#AB2222] font-bold">Private Client Desk</span>
+        <h1 class="font-serif-luxury text-4xl sm:text-5xl font-bold mt-2 mb-5">Schedule Your Private Consultation</h1>
+        <p class="text-[var(--text-secondary)] leading-relaxed mb-8">
+          Share your preferences and a dedicated MeeraE relationship director will connect with bespoke floor plans, pricing dossiers, and private site tour availability.
+        </p>
+
+        <div class="space-y-5 text-sm">
+          <div class="luxury-card p-5 rounded-xl flex items-start gap-4">
+            <div class="w-10 h-10 rounded-lg bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center shrink-0"><i class="fa-solid fa-phone"></i></div>
+            <div><p class="font-semibold">Direct Advisory Line</p><p class="text-[var(--text-muted)]">+91 9322615895 (Mon–Sun, 9:30 AM – 7:30 PM)</p></div>
+          </div>
+          <div class="luxury-card p-5 rounded-xl flex items-start gap-4">
+            <div class="w-10 h-10 rounded-lg bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center shrink-0"><i class="fa-solid fa-envelope"></i></div>
+            <div><p class="font-semibold">Concierge Email</p><p class="text-[var(--text-muted)]">meeraedeveloper@gmail.com</p></div>
+          </div>
+          <div class="luxury-card p-5 rounded-xl flex items-start gap-4">
+            <div class="w-10 h-10 rounded-lg bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center shrink-0"><i class="fa-solid fa-location-dot"></i></div>
+            <div><p class="font-semibold">Experience Lounge</p><p class="text-[var(--text-muted)]">MeeraE Developer,Otur ,Taluka Junnar, Dist Pune, 412409</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7" data-aos="fade-left">
+        <div class="luxury-card rounded-2xl p-8 sm:p-10">
+          <h2 class="font-serif-luxury text-3xl font-bold mb-6">Property Enquiry Form</h2>
+
+          <div id="enquiry-alert" class="hidden mb-6 p-4 rounded-xl text-sm font-medium"></div>
+
+          <form id="enquiry-form" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Full Name *</label>
+                <input type="text" name="fullName" required placeholder="e.g. Aarav Singhania" class="luxury-input" />
+              </div>
+              <div>
+                <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Email Address *</label>
+                <input type="email" name="email" required placeholder="you@domain.com" class="luxury-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Mobile Number *</label>
+                <input type="tel" name="mobile" required placeholder="+91 98XXX XXXXX" class="luxury-input" />
+              </div>
+              <div>
+                <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Interested Project *</label>
+                <select name="interestedProject" id="project-select" required class="luxury-input">
+                  <option value="">Select a Project</option>
+                  <option value="MeeraE Imperial Crest">MeeraE Imperial Crest</option>
+                  <option value="The Aurelia Residences">The Aurelia Residences</option>
+                  <option value="MeeraE Crown Boulevard">MeeraE Crown Boulevard</option>
+                  <option value="MeeraE Serene Estates">MeeraE Serene Estates</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Property Type *</label>
+                <select name="propertyType" required class="luxury-input">
+                  <option value="">Select Property Type</option>
+                  <option value="3 BHK Luxury Residence">3 BHK Luxury Residence</option>
+                  <option value="4 BHK Sky Residence">4 BHK Sky Residence</option>
+                  <option value="5 BHK Penthouse">5 BHK Penthouse</option>
+                  <option value="Villa Apartment">Villa Apartment</option>
+                  <option value="Commercial Suite">Commercial Suite</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Budget Range *</label>
+                <select name="budgetRange" required class="luxury-input">
+                  <option value="">Select Budget Range</option>
+                  <option value="₹ 20 L - ₹ 30 L">₹ 20 L - ₹ 30 L</option>
+                  <option value="₹ 30 L - ₹ 40 L">₹ 30 L - ₹ 40 L</option>
+                  <option value="₹ 50 L - ₹ 60 L">₹ 50 L - ₹ 60 L</option>
+                  <option value="₹ 60 L+">₹ 60 L+</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Message</label>
+              <textarea name="message" rows="4" placeholder="Tell us your preferred floor height, timeline, or viewing schedule..." class="luxury-input"></textarea>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn-brand w-full py-4 rounded-full text-xs uppercase tracking-widest font-semibold">
+              Submit Enquiry
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const preselect = params.get('project');
+      const select = document.getElementById('project-select');
+
+      try {
+        const projects = await MeeraEAPI.get('/api/public/projects');
+        if (Array.isArray(projects) && projects.length) {
+          select.innerHTML = '<option value="">Select a Project</option>' +
+            projects.map((p) => `<option value="${MeeraEAPI.escapeHtml(p.name)}">${MeeraEAPI.escapeHtml(p.name)}</option>`).join('');
+        }
+      } catch (_) {}
+
+      if (preselect) {
+        select.value = preselect;
+      }
+
+      const form = document.getElementById('enquiry-form');
+      const alertBox = document.getElementById('enquiry-alert');
+      const btn = document.getElementById('submit-btn');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        alertBox.className = 'hidden mb-6 p-4 rounded-xl text-sm font-medium';
+
+        try {
+          const res = await MeeraEAPI.postForm('/api/public/enquiry', new FormData(form));
+          alertBox.textContent = res.message;
+          alertBox.className = 'mb-6 p-4 rounded-xl text-sm font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+          form.reset();
+          MeeraEAPI.toast('Enquiry submitted successfully!');
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.className = 'mb-6 p-4 rounded-xl text-sm font-medium bg-[#AB2222]/15 text-[#AB2222] border border-[#AB2222]/30';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Enquiry';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | MeeraE Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/navbar.css" />
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="site-navbar"></div>
+
+  <main class="min-h-screen pt-32 pb-20 px-4 flex items-center justify-center">
+    <div class="luxury-card rounded-2xl max-w-md w-full p-8 sm:p-10">
+      <div class="text-center mb-8">
+        <div class="w-12 h-12 rounded-xl bg-[#AB2222] text-white flex items-center justify-center mx-auto mb-4 text-lg shadow-lg">
+          <i class="fa-solid fa-key"></i>
+        </div>
+        <h1 class="font-serif-luxury text-3xl sm:text-4xl font-bold">Portal Sign In</h1>
+        <p class="text-sm text-[var(--text-secondary)] mt-1">Access your MeeraE Client or Owner Dashboard</p>
+      </div>
+
+      <div id="login-alert" class="hidden mb-5 p-3.5 rounded-xl text-sm font-medium bg-[#AB2222]/15 text-[#AB2222] border border-[#AB2222]/30"></div>
+      <div id="login-success" class="hidden mb-5 p-3.5 rounded-xl text-sm font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"></div>
+
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Email or Username</label>
+          <input type="text" name="identifier" required placeholder="email@domain.com or username" class="luxury-input" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs uppercase tracking-wider font-semibold">Password</label>
+            <button type="button" id="show-forgot-btn" class="text-xs font-semibold text-[#AB2222] hover:underline">
+              Forgot Password?
+            </button>
+          </div>
+          <div class="relative">
+            <input type="password" id="login-password" name="password" required placeholder="Enter your password" class="luxury-input pr-11" />
+            <button type="button" id="toggle-login-password" aria-label="Show password" class="absolute inset-y-0 right-0 px-3.5 flex items-center text-[var(--text-secondary)] hover:text-[#AB2222] transition-colors">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="login-btn" class="btn-brand w-full py-3.5 rounded-full text-xs uppercase tracking-widest font-semibold">
+          Sign In
+        </button>
+      </form>
+
+      <form id="forgot-form" class="hidden space-y-5">
+        <p class="text-sm text-[var(--text-secondary)]">
+          Enter your registered email address or username and we will send you a password reset link.
+        </p>
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-2">Email or Username</label>
+          <input type="text" name="identifier" required placeholder="email@domain.com or username" class="luxury-input" />
+        </div>
+
+        <button type="submit" id="forgot-btn" class="btn-brand w-full py-3.5 rounded-full text-xs uppercase tracking-widest font-semibold">
+          Send Reset Link
+        </button>
+
+        <div class="text-center">
+          <button type="button" id="back-to-login-btn" class="text-xs font-semibold text-[var(--text-secondary)] hover:text-[#AB2222] hover:underline">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Back to Sign In
+          </button>
+        </div>
+      </form>
+
+      <div class="mt-7 pt-6 border-t border-[var(--border-color)] text-center text-sm text-[var(--text-secondary)]">
+        New homeowner? <a href="register.html" class="text-[#AB2222] font-semibold hover:underline">Register Client Account</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const err = params.get('error');
+      const alertBox = document.getElementById('login-alert');
+      if (err === 'auth') {
+        alertBox.textContent = 'Please sign in to access your dashboard.';
+        alertBox.classList.remove('hidden');
+      } else if (err === 'forbidden') {
+        alertBox.textContent = 'You do not have permission to access that portal.';
+        alertBox.classList.remove('hidden');
+      }
+
+      const form = document.getElementById('login-form');
+      const forgotForm = document.getElementById('forgot-form');
+      const successBox = document.getElementById('login-success');
+      const btn = document.getElementById('login-btn');
+      const forgotBtn = document.getElementById('forgot-btn');
+
+      document.getElementById('show-forgot-btn').addEventListener('click', () => {
+        alertBox.classList.add('hidden');
+        successBox.classList.add('hidden');
+        form.classList.add('hidden');
+        forgotForm.classList.remove('hidden');
+      });
+
+      document.getElementById('back-to-login-btn').addEventListener('click', () => {
+        alertBox.classList.add('hidden');
+        successBox.classList.add('hidden');
+        forgotForm.classList.add('hidden');
+        form.classList.remove('hidden');
+      });
+
+      const loginPwd = document.getElementById('login-password');
+      const toggleLoginPwd = document.getElementById('toggle-login-password');
+      toggleLoginPwd.addEventListener('click', () => {
+        const show = loginPwd.type === 'password';
+        loginPwd.type = show ? 'text' : 'password';
+        toggleLoginPwd.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        toggleLoginPwd.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.textContent = 'Signing In...';
+        alertBox.classList.add('hidden');
+        successBox.classList.add('hidden');
+        try {
+          const res = await MeeraEAPI.postForm('/api/auth/login', new FormData(form));
+          window.location.href = res.redirect || 'client/dashboard.html';
+        } catch (ex) {
+          alertBox.textContent = ex.message;
+          alertBox.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'Sign In';
+        }
+      });
+
+      forgotForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        forgotBtn.disabled = true;
+        forgotBtn.textContent = 'Sending Link...';
+        alertBox.classList.add('hidden');
+        successBox.classList.add('hidden');
+        try {
+          const res = await MeeraEAPI.postForm('/api/auth/forgot-password', new FormData(forgotForm));
+          successBox.textContent = res.message || 'If an account matches that email or username, a password reset link has been sent.';
+          successBox.classList.remove('hidden');
+          forgotForm.reset();
+        } catch (ex) {
+          alertBox.textContent = ex.message;
+          alertBox.classList.remove('hidden');
+        } finally {
+          forgotBtn.disabled = false;
+          forgotBtn.textContent = 'Send Reset Link';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

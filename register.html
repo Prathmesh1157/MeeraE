@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Registration | MeeraE Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/navbar.css" />
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="site-navbar"></div>
+
+  <main class="min-h-screen pt-32 pb-20 px-4 flex items-center justify-center">
+    <div class="luxury-card rounded-2xl max-w-lg w-full p-8 sm:p-10">
+      <div class="text-center mb-8">
+        <span class="text-xs uppercase tracking-[0.3em] text-[#AB2222] font-bold">Homeowner Portal</span>
+        <h1 class="font-serif-luxury text-3xl sm:text-4xl font-bold mt-1">Create Client Account</h1>
+        <p class="text-sm text-[var(--text-secondary)] mt-1">Access agreements, property documents &amp; concierge support</p>
+      </div>
+
+      <div id="reg-alert" class="hidden mb-5 p-3.5 rounded-xl text-sm font-medium bg-[#AB2222]/15 text-[#AB2222] border border-[#AB2222]/30"></div>
+
+      <form id="register-form" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Full Name *</label>
+            <input type="text" name="fullName" required placeholder="Full Name" class="luxury-input" />
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Username *</label>
+            <input type="text" name="username" required placeholder="e.g. arjun_kapoor" class="luxury-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Email Address *</label>
+            <input type="email" name="email" required placeholder="you@domain.com" class="luxury-input" />
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Mobile Number *</label>
+            <input type="tel" name="phone" required placeholder="+91 98XXX XXXXX" class="luxury-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Associated Project (Optional)</label>
+          <select name="projectId" id="reg-project" class="luxury-input">
+            <option value="">Select Project (if booked)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Residential Address</label>
+          <input type="text" name="address" placeholder="Current communication address" class="luxury-input" />
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase tracking-wider font-semibold mb-1.5">Password *</label>
+          <input type="password" name="password" minlength="6" required placeholder="Minimum 6 characters" class="luxury-input" />
+        </div>
+
+        <button type="submit" id="reg-btn" class="btn-brand w-full py-3.5 rounded-full text-xs uppercase tracking-widest font-semibold mt-2">
+          Create Client Account
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-[var(--border-color)] text-center text-sm text-[var(--text-secondary)]">
+        Already registered? <a href="login.html" class="text-[#AB2222] font-semibold hover:underline">Sign In</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const projects = await MeeraEAPI.get('/api/public/projects');
+        const sel = document.getElementById('reg-project');
+        if (Array.isArray(projects)) {
+          projects.forEach((p) => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = p.name;
+            sel.appendChild(opt);
+          });
+        }
+      } catch (_) {}
+
+      const form = document.getElementById('register-form');
+      const alertBox = document.getElementById('reg-alert');
+      const btn = document.getElementById('reg-btn');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.textContent = 'Creating Account...';
+        alertBox.classList.add('hidden');
+        try {
+          const res = await MeeraEAPI.postForm('/api/auth/register', new FormData(form));
+          window.location.href = res.redirect || 'client/dashboard.html';
+        } catch (ex) {
+          alertBox.textContent = ex.message;
+          alertBox.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'Create Client Account';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

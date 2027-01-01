@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Blogs | MeeraE Owner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-8">
+    <div class="luxury-card rounded-2xl p-8">
+      <div class="flex items-center justify-between mb-6">
+        <h2 id="blog-form-title" class="font-serif-luxury text-3xl font-bold">Publish Blog Article</h2>
+        <button type="button" onclick="resetBlogForm()" class="text-xs uppercase font-semibold text-[#AB2222] hover:underline">Reset Form</button>
+      </div>
+      <form id="blog-form" class="space-y-4" enctype="multipart/form-data">
+        <input type="hidden" name="id" id="bl-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2"><label class="block text-xs uppercase font-semibold mb-1.5">Article Title *</label><input type="text" name="title" id="bl-title" required class="luxury-input" /></div>
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">Category</label>
+            <select name="category" id="bl-cat" class="luxury-input">
+              <option value="Construction Updates">Construction Updates</option>
+              <option value="Interior Design">Interior Design</option>
+              <option value="Buying Guide">Buying Guide</option>
+              <option value="Real Estate Info">Real Estate Info</option>
+              <option value="Company News">Company News</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Author</label><input type="text" name="authorName" id="bl-author" placeholder="MeeraE Editorial" class="luxury-input" /></div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Publication Date</label><input type="date" name="publishedDate" id="bl-date" class="luxury-input" /></div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Image URL</label><input type="text" name="imageUrl" id="bl-img" placeholder="https://..." class="luxury-input" /></div>
+        </div>
+        <div><label class="block text-xs uppercase font-semibold mb-1.5">Or Upload Cover Image</label><input type="file" name="imageFile" accept="image/*" class="luxury-input" /></div>
+        <div><label class="block text-xs uppercase font-semibold mb-1.5">Short Description *</label><input type="text" name="shortDescription" id="bl-short" required class="luxury-input" /></div>
+        <div><label class="block text-xs uppercase font-semibold mb-1.5">Full Article Content *</label><textarea name="content" id="bl-content" rows="5" required class="luxury-input"></textarea></div>
+        <button type="submit" class="btn-brand px-8 py-3 rounded-full text-xs uppercase tracking-widest font-semibold">Save &amp; Publish</button>
+      </form>
+    </div>
+
+    <div id="blogs-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    let blogs = [];
+
+    async function loadBlogs() {
+      blogs = await MeeraEAPI.get('/api/owner/blogs');
+      const box = document.getElementById('blogs-list');
+      box.innerHTML = blogs.map((b) => `
+        <div class="luxury-card rounded-2xl overflow-hidden flex flex-col">
+          <img src="${MeeraEAPI.escapeHtml(b.imagePath.startsWith('http') ? b.imagePath : '../' + b.imagePath)}" class="h-44 w-full object-cover" />
+          <div class="p-6 flex-1 flex flex-col">
+            <span class="text-xs text-[#AB2222] font-semibold mb-1">${MeeraEAPI.escapeHtml(b.category)} &bull; ${MeeraEAPI.escapeHtml(b.publishedDate || '')}</span>
+            <h3 class="font-serif-luxury text-xl font-bold mb-2">${MeeraEAPI.escapeHtml(b.title)}</h3>
+            <p class="text-sm text-[var(--text-secondary)] mb-5 flex-1">${MeeraEAPI.escapeHtml(b.shortDescription)}</p>
+            <div class="flex gap-2">
+              <button onclick="editBlog(${b.id})" class="btn-outline-brand flex-1 py-2 rounded-full text-xs font-semibold">Edit</button>
+              <button onclick="deleteBlog(${b.id})" class="bg-[#AB2222] text-white flex-1 py-2 rounded-full text-xs font-semibold">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editBlog(id) {
+      const b = blogs.find((x) => x.id === id);
+      if (!b) return;
+      document.getElementById('blog-form-title').textContent = 'Edit Article';
+      document.getElementById('bl-id').value = b.id;
+      document.getElementById('bl-title').value = b.title;
+      document.getElementById('bl-cat').value = b.category;
+      document.getElementById('bl-author').value = b.authorName || '';
+      document.getElementById('bl-date').value = b.publishedDate || '';
+      document.getElementById('bl-img').value = b.imagePath || '';
+      document.getElementById('bl-short').value = b.shortDescription || '';
+      document.getElementById('bl-content').value = b.content || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetBlogForm() {
+      document.getElementById('blog-form').reset();
+      document.getElementById('bl-id').value = '';
+      document.getElementById('blog-form-title').textContent = 'Publish Blog Article';
+    }
+
+    async function deleteBlog(id) {
+      if (!confirm('Delete this blog post?')) return;
+      try {
+        const res = await MeeraEAPI.postForm('/api/owner/blogs/delete', { id });
+        MeeraEAPI.toast(res.message);
+        await loadBlogs();
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Manage Blogs'))) return;
+      await loadBlogs();
+      document.getElementById('blog-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await MeeraEAPI.postForm('/api/owner/blogs/save', new FormData(e.target));
+          MeeraEAPI.toast(res.message);
+          resetBlogForm();
+          await loadBlogs();
+        } catch (err) {
+          MeeraEAPI.toast(err.message, 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Our Projects | MeeraE Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/navbar.css" />
+  <script src="assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="site-navbar"></div>
+
+  <section class="pt-36 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6" data-aos="fade-up">
+      <div>
+        <span class="text-xs uppercase tracking-[0.35em] text-[#AB2222] font-bold">Architectural Portfolio</span>
+        <h1 class="font-serif-luxury text-4xl sm:text-6xl font-bold mt-2">Our Projects</h1>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button data-filter="ALL" class="filter-btn btn-brand px-5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold">All</button>
+        <button data-filter="Ready to Move" class="filter-btn btn-outline-brand px-5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold">Ready to Move</button>
+        <button data-filter="Ongoing" class="filter-btn btn-outline-brand px-5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold">Ongoing</button>
+        <button data-filter="New Launch" class="filter-btn btn-outline-brand px-5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold">New Launch</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+  </section>
+
+  <!-- Project Modal -->
+  <div id="project-modal" class="fixed inset-0 z-[1500] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="relative">
+        <img id="pm-img" src="" alt="Project" class="w-full h-72 object-cover" />
+        <button id="pm-close" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-[#AB2222]">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-8">
+        <div class="flex flex-wrap gap-2 mb-3">
+          <span id="pm-type" class="badge bg-[#AB2222]/10 text-[#AB2222]"></span>
+          <span id="pm-status" class="badge badge-resolved"></span>
+        </div>
+        <h3 id="pm-name" class="font-serif-luxury text-3xl sm:text-4xl font-bold mb-2"></h3>
+        <p id="pm-location" class="text-sm text-[var(--text-muted)] mb-5"></p>
+        <div class="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[var(--bg-muted)] mb-6 text-sm">
+          <div><span class="text-[var(--text-muted)] block text-xs">Indicative Price</span><strong id="pm-price"></strong></div>
+          <div><span class="text-[var(--text-muted)] block text-xs">Area</span><strong id="pm-area"></strong></div>
+        </div>
+        <p id="pm-desc" class="text-[var(--text-secondary)] leading-relaxed mb-6"></p>
+        <p id="pm-amenities" class="text-sm text-[var(--text-secondary)] mb-6"></p>
+        <a id="pm-enquire" href="enquiry.html" class="btn-brand inline-flex items-center gap-2 px-7 py-3 rounded-full text-xs uppercase tracking-widest font-semibold">
+          Enquire About This Project <i class="fa-solid fa-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/navbar.js"></script>
+  <script>
+    let allProjects = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        allProjects = await MeeraEAPI.get('/api/public/projects');
+      } catch (_) {
+        allProjects = [];
+      }
+      renderProjects('ALL');
+
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            b.classList.remove('btn-brand');
+            b.classList.add('btn-outline-brand');
+          });
+          btn.classList.add('btn-brand');
+          btn.classList.remove('btn-outline-brand');
+          renderProjects(btn.dataset.filter);
+        });
+      });
+
+      document.getElementById('pm-close').addEventListener('click', () => {
+        document.getElementById('project-modal').classList.add('hidden');
+        document.getElementById('project-modal').classList.remove('flex');
+      });
+    });
+
+    function renderProjects(filter) {
+      const grid = document.getElementById('projects-grid');
+      const items = filter === 'ALL' ? allProjects : allProjects.filter((p) => p.status === filter);
+      if (!items.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-[var(--text-muted)]">No projects found in this category.</div>`;
+        return;
+      }
+      grid.innerHTML = items.map((p) => `
+        <article class="luxury-card rounded-2xl overflow-hidden flex flex-col">
+          <div class="img-zoom-wrap relative h-64">
+            <img src="${MeeraEAPI.escapeHtml(p.imagePath)}" alt="${MeeraEAPI.escapeHtml(p.name)}" class="w-full h-full object-cover" />
+            <span class="absolute top-4 left-4 bg-black/75 text-white text-[11px] uppercase tracking-wider px-3 py-1 rounded-full font-semibold">${MeeraEAPI.escapeHtml(p.propertyType)}</span>
+            <span class="absolute top-4 right-4 bg-[#AB2222] text-white text-[11px] uppercase tracking-wider px-3 py-1 rounded-full font-semibold">${MeeraEAPI.escapeHtml(p.status)}</span>
+          </div>
+          <div class="p-7 flex flex-col flex-1">
+            <h3 class="font-serif-luxury text-2xl font-bold mb-1">${MeeraEAPI.escapeHtml(p.name)}</h3>
+            <p class="text-xs text-[#AB2222] font-semibold mb-3"><i class="fa-solid fa-location-dot mr-1"></i>${MeeraEAPI.escapeHtml(p.location)}</p>
+            <p class="text-sm text-[var(--text-secondary)] leading-relaxed mb-6 flex-1">${MeeraEAPI.escapeHtml(p.shortDescription)}</p>
+            <div class="flex items-center justify-between pt-4 border-t border-[var(--border-color)]">
+              <span class="text-xs font-semibold text-[var(--text-muted)]">${MeeraEAPI.escapeHtml(p.priceRange || 'On Request')}</span>
+              <button type="button" onclick="openModal(${p.id})" class="text-xs uppercase tracking-widest font-bold text-[#AB2222] hover:underline">
+                View Details <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openModal(id) {
+      const p = allProjects.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('pm-img').src = p.imagePath;
+      document.getElementById('pm-type').textContent = p.propertyType;
+      document.getElementById('pm-status').textContent = p.status;
+      document.getElementById('pm-name').textContent = p.name;
+      document.getElementById('pm-location').innerHTML = `<i class="fa-solid fa-location-dot text-[#AB2222] mr-1"></i>${MeeraEAPI.escapeHtml(p.location)}`;
+      document.getElementById('pm-price').textContent = p.priceRange || 'On Request';
+      document.getElementById('pm-area').textContent = p.areaSqft || 'Custom';
+      document.getElementById('pm-desc').textContent = p.fullDescription || p.shortDescription;
+      document.getElementById('pm-amenities').textContent = 'Amenities: ' + (p.amenities || 'Bespoke Amenities');
+      document.getElementById('pm-enquire').href = 'enquiry.html?project=' + encodeURIComponent(p.name);
+      const modal = document.getElementById('project-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+  </script>
+</body>
+</html>

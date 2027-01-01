@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Projects | MeeraE Owner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-7xl space-y-8">
+    <div class="luxury-card rounded-2xl p-8">
+      <div class="flex items-center justify-between mb-6">
+        <h2 id="proj-form-title" class="font-serif-luxury text-3xl font-bold">Add New Project</h2>
+        <button type="button" onclick="resetProjForm()" class="text-xs uppercase font-semibold text-[#AB2222] hover:underline">Reset Form</button>
+      </div>
+      <form id="project-form" class="space-y-4" enctype="multipart/form-data">
+        <input type="hidden" name="id" id="pj-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Project Name *</label><input type="text" name="name" id="pj-name" required class="luxury-input" /></div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Location *</label><input type="text" name="location" id="pj-loc" required class="luxury-input" /></div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Property Type *</label><input type="text" name="propertyType" id="pj-type" required placeholder="e.g. Luxury Apartments" class="luxury-input" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-semibold mb-1.5">Status</label>
+            <select name="status" id="pj-status" class="luxury-input">
+              <option value="New Launch">New Launch</option>
+              <option value="Ongoing">Ongoing</option>
+              <option value="Ready to Move">Ready to Move</option>
+            </select>
+          </div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Price Range</label><input type="text" name="priceRange" id="pj-price" placeholder="₹ 5.5 Cr Onwards" class="luxury-input" /></div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Area (Sq.Ft.)</label><input type="text" name="areaSqft" id="pj-area" placeholder="2,400 - 4,200 sq.ft." class="luxury-input" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Upload Project Image</label><input type="file" name="imageFile" accept="image/*" class="luxury-input" /></div>
+          <div><label class="block text-xs uppercase font-semibold mb-1.5">Or Image URL</label><input type="text" name="imageUrl" id="pj-img" placeholder="https://..." class="luxury-input" /></div>
+        </div>
+        <div><label class="block text-xs uppercase font-semibold mb-1.5">Short Description *</label><input type="text" name="shortDescription" id="pj-short" required class="luxury-input" /></div>
+        <div><label class="block text-xs uppercase font-semibold mb-1.5">Full Description</label><textarea name="fullDescription" id="pj-full" rows="3" class="luxury-input"></textarea></div>
+        <div><label class="block text-xs uppercase font-semibold mb-1.5">Amenities (Comma separated)</label><input type="text" name="amenities" id="pj-amen" placeholder="Infinity Pool, Concierge, Clubhouse" class="luxury-input" /></div>
+        <button type="submit" class="btn-brand px-8 py-3 rounded-full text-xs uppercase tracking-widest font-semibold">Save Project</button>
+      </form>
+    </div>
+
+    <div id="projects-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    let projects = [];
+
+    async function loadProjects() {
+      projects = await MeeraEAPI.get('/api/owner/projects');
+      const box = document.getElementById('projects-list');
+      box.innerHTML = projects.map((p) => `
+        <div class="luxury-card rounded-2xl overflow-hidden flex flex-col">
+          <img src="${MeeraEAPI.escapeHtml(p.imagePath.startsWith('http') ? p.imagePath : '../' + p.imagePath)}" class="h-44 w-full object-cover" />
+          <div class="p-6 flex-1 flex flex-col">
+            <h3 class="font-serif-luxury text-2xl font-bold">${MeeraEAPI.escapeHtml(p.name)}</h3>
+            <p class="text-xs text-[#AB2222] font-semibold mb-2">${MeeraEAPI.escapeHtml(p.location)} &bull; ${MeeraEAPI.escapeHtml(p.status)}</p>
+            <p class="text-sm text-[var(--text-secondary)] mb-5 flex-1">${MeeraEAPI.escapeHtml(p.shortDescription)}</p>
+            <div class="flex gap-2">
+              <button onclick="editProject(${p.id})" class="btn-outline-brand flex-1 py-2 rounded-full text-xs font-semibold">Edit</button>
+              <button onclick="deleteProject(${p.id})" class="bg-[#AB2222] text-white flex-1 py-2 rounded-full text-xs font-semibold">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editProject(id) {
+      const p = projects.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('proj-form-title').textContent = 'Edit Project: ' + p.name;
+      document.getElementById('pj-id').value = p.id;
+      document.getElementById('pj-name').value = p.name;
+      document.getElementById('pj-loc').value = p.location;
+      document.getElementById('pj-type').value = p.propertyType;
+      document.getElementById('pj-status').value = p.status;
+      document.getElementById('pj-price').value = p.priceRange || '';
+      document.getElementById('pj-area').value = p.areaSqft || '';
+      document.getElementById('pj-img').value = p.imagePath || '';
+      document.getElementById('pj-short').value = p.shortDescription || '';
+      document.getElementById('pj-full').value = p.fullDescription || '';
+      document.getElementById('pj-amen').value = p.amenities || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetProjForm() {
+      document.getElementById('project-form').reset();
+      document.getElementById('pj-id').value = '';
+      document.getElementById('proj-form-title').textContent = 'Add New Project';
+    }
+
+    async function deleteProject(id) {
+      if (!confirm('Delete this project?')) return;
+      try {
+        const res = await MeeraEAPI.postForm('/api/owner/projects/delete', { id });
+        MeeraEAPI.toast(res.message);
+        await loadProjects();
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('OWNER', 'Manage Projects'))) return;
+      await loadProjects();
+      document.getElementById('project-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await MeeraEAPI.postForm('/api/owner/projects/save', new FormData(e.target));
+          MeeraEAPI.toast(res.message);
+          resetProjForm();
+          await loadProjects();
+        } catch (err) {
+          MeeraEAPI.toast(err.message, 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

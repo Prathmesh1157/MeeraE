@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Agreements | MeeraE Client Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <script src="../assets/js/theme.js"></script>
+</head>
+<body>
+  <div id="dashboard-shell"></div>
+
+  <main class="lg:pl-72 p-4 sm:p-8 max-w-6xl">
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-serif-luxury text-3xl font-bold">My Agreements</h2>
+        <p class="text-sm text-[var(--text-secondary)]">Verified PDF agreements issued by MeeraE Developer (Read &amp; Download Only).</p>
+      </div>
+      <a href="documents.html" class="btn-outline-brand px-5 py-2.5 rounded-full text-xs uppercase tracking-widest font-semibold self-start">
+        View Property Documents
+      </a>
+    </div>
+
+    <div id="agreements-list" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+  </main>
+
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await MeeraEDashboard.init('CLIENT', 'My Agreements'))) return;
+      const box = document.getElementById('agreements-list');
+      try {
+        const items = await MeeraEAPI.get('/api/client/agreements');
+        if (!items.length) {
+          box.innerHTML = `<div class="col-span-full luxury-card rounded-2xl p-10 text-center text-[var(--text-muted)]">No agreements have been uploaded to your account yet.</div>`;
+          return;
+        }
+        box.innerHTML = items.map((a) => `
+          <div class="luxury-card rounded-2xl p-7 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-3 mb-3">
+                <span class="w-10 h-10 rounded-xl bg-[#AB2222]/10 text-[#AB2222] flex items-center justify-center"><i class="fa-solid fa-file-pdf text-lg"></i></span>
+                ${MeeraEDashboard.statusBadge(a.status)}
+              </div>
+              <h3 class="font-serif-luxury text-2xl font-bold mb-1">${MeeraEAPI.escapeHtml(a.title)}</h3>
+              <p class="text-xs text-[var(--text-muted)] mb-3">Uploaded: ${MeeraEDashboard.formatDate(a.uploadDate)} &bull; ${MeeraEDashboard.formatBytes(a.fileSize)}</p>
+              <p class="text-sm text-[var(--text-secondary)] mb-5">${MeeraEAPI.escapeHtml(a.description || 'Executed property agreement document.')}</p>
+            </div>
+            <a href="${MeeraEAPI.url('/api/download?type=agreement&id=' + a.id)}"
+               class="btn-brand text-center py-3 rounded-full text-xs uppercase tracking-widest font-semibold">
+              <i class="fa-solid fa-download mr-2"></i> Download Agreement PDF
+            </a>
+          </div>
+        `).join('');
+      } catch (err) {
+        MeeraEAPI.toast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
