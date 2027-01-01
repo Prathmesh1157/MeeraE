@@ -10,6 +10,11 @@ import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -206,14 +211,28 @@ public class EmailService {
     }
 
     private void sendHtmlSync(String recipientEmail, String subject, String eventType, String htmlContent) {
+        String brevoKey = firstNonBlank(System.getenv("MEERAE_BREVO_API_KEY"), System.getenv("BREVO_API_KEY"));
+        String fromName = firstNonBlank(System.getenv("MEERAE_SMTP_FROM_NAME"), DEFAULT_FROM_NAME);
         String smtpUser = firstNonBlank(System.getenv("MEERAE_SMTP_USER"), System.getenv("GMAIL_USER"));
+        String fromEmail = firstNonBlank(System.getenv("MEERAE_FROM_EMAIL"), smtpUser);
+
+        if (!isBlank(brevoKey)) {
+            if (isBlank(fromEmail)) {
+                String msg = "Sender email not configured (set MEERAE_FROM_EMAIL or MEERAE_SMTP_USER).";
+                System.err.println("[EmailService] SKIPPED email to " + recipientEmail + ": " + msg);
+                emailLogDAO.log(recipientEmail, subject, eventType, "SKIPPED", msg);
+                return;
+            }
+            sendViaBrevoHttps(brevoKey, fromEmail, fromName, recipientEmail, subject, eventType, htmlContent);
+            return;
+        }
+
         String smtpPass = firstNonBlank(System.getenv("MEERAE_SMTP_PASS"), System.getenv("GMAIL_APP_PASSWORD"));
         String smtpHost = firstNonBlank(System.getenv("MEERAE_SMTP_HOST"), DEFAULT_HOST);
         String smtpPort = firstNonBlank(System.getenv("MEERAE_SMTP_PORT"), DEFAULT_PORT);
-        String fromName = firstNonBlank(System.getenv("MEERAE_SMTP_FROM_NAME"), DEFAULT_FROM_NAME);
 
         if (isBlank(smtpUser) || isBlank(smtpPass)) {
-            String msg = "SMTP credentials not configured (set MEERAE_SMTP_USER and MEERAE_SMTP_PASS environment variables).";
+            String msg = "Email credentials not configured (set MEERAE_BREVO_API_KEY + MEERAE_FROM_EMAIL, or MEERAE_SMTP_USER + MEERAE_SMTP_PASS).";
             System.err.println("[EmailService] SKIPPED email to " + recipientEmail + ": " + msg);
             emailLogDAO.log(recipientEmail, subject, eventType, "SKIPPED", msg);
             return;
@@ -247,6 +266,67 @@ public class EmailService {
             System.err.println("[EmailService] FAILED sending email to " + recipientEmail + ": " + e.getMessage());
             emailLogDAO.log(recipientEmail, subject, eventType, "FAILED", e.getMessage());
         }
+    }
+
+    private void sendViaBrevoHttps(String apiKey, String fromEmail, String fromName,
+                                   String recipientEmail, String subject, String eventType, String htmlContent) {
+        String payload = "{"
+                + "\"sender\":{\"name\":" + jsonString(fromName) + ",\"email\":" + jsonString(fromEmail) + "},"
+                + "\"to\":[{\"email\":" + jsonString(recipientEmail) + "}],"
+                + "\"subject\":" + jsonString(subject) + ","
+                + "\"htmlContent\":" + jsonString(htmlContent)
+                + "}";
+        try {
+            HttpClient client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(10))
+                    .build();
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("accept", "application/json")
+                    .header("content-type", "application/json")
+                    .header("api-key", apiKey)
+                    .POST(HttpRequest.BodyPublishers.ofString(payload))
+                    .build();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                emailLogDAO.log(recipientEmail, subject, eventType, "SENT", null);
+            } else {
+                String err = "Brevo HTTP " + resp.statusCode() + ": " + resp.body();
+                System.err.println("[EmailService] FAILED sending email to " + recipientEmail + ": " + err);
+                emailLogDAO.log(recipientEmail, subject, eventType, "FAILED", err);
+            }
+        } catch (Exception e) {
+            System.err.println("[EmailService] FAILED sending email via Brevo to " + recipientEmail + ": " + e.getMessage());
+            emailLogDAO.log(recipientEmail, subject, eventType, "FAILED", e.getMessage());
+        }
+    }
+
+    private static String jsonString(String s) {
+        if (s == null) return "\"\"";
+        StringBuilder sb = new StringBuilder(s.length() + 16);
+        sb.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"' -> sb.append("\\\"");
+                case '\\' -> sb.append("\\\\");
+                case '\b' -> sb.append("\\b");
+                case '\f' -> sb.append("\\f");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+                }
+            }
+        }
+        sb.append('"');
+        return sb.toString();
     }
 
     private String wrapTemplate(String heading, String innerBody) {
